@@ -14,12 +14,27 @@ export async function GET(request: NextRequest) {
 
 export async function POST(request: NextRequest) {
   const parsed = schema.safeParse(await request.json().catch(() => null));
-  if (!parsed.success || !checkPasscode(parsed.data.passcode)) {
-    return NextResponse.json({ error: "Invalid passcode." }, { status: 401 });
+  if (!parsed.success) {
+    return NextResponse.json({ error: "Enter a passcode." }, { status: 400 });
   }
-  const response = NextResponse.json({ ok: true });
-  response.cookies.set(SESSION_COOKIE, createSessionToken(), cookieOptions());
-  return response;
+  try {
+    if (!checkPasscode(parsed.data.passcode)) {
+      return NextResponse.json({ error: "Invalid passcode." }, { status: 401 });
+    }
+    const response = NextResponse.json({ ok: true });
+    response.cookies.set(SESSION_COOKIE, createSessionToken(), cookieOptions());
+    return response;
+  } catch (error) {
+    return NextResponse.json(
+      {
+        error:
+          error instanceof Error
+            ? error.message
+            : "Passcode authentication is not configured."
+      },
+      { status: 500 }
+    );
+  }
 }
 
 export async function DELETE() {

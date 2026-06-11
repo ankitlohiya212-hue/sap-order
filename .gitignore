@@ -1,5 +1,7 @@
 .next
 node_modules
+node_modules.zip
+*.zip
 out
 dist
 .env

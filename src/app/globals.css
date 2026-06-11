@@ -130,6 +130,7 @@ input:disabled {
 }
 
 .primaryButton,
+.secondaryButton,
 .ghostButton,
 .submitButton,
 .iconButton {
@@ -153,6 +154,33 @@ input:disabled {
 .primaryButton:hover,
 .submitButton:hover {
   background: var(--teal-dark);
+}
+
+.secondaryButton {
+  background: transparent;
+  border: 1px solid var(--line);
+  color: var(--ink);
+  font-weight: 800;
+  height: 46px;
+  padding: 0 18px;
+}
+
+.secondaryButton:hover {
+  background: var(--panel-strong);
+}
+
+.setupErrorPanel {
+  max-width: 500px;
+}
+
+.errorMark {
+  background: var(--red);
+}
+
+.setupErrorMessage {
+  color: var(--muted);
+  line-height: 1.55;
+  margin: 0;
 }
 
 .inlineError {

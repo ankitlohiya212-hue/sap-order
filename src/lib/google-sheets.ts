@@ -106,6 +106,23 @@ async function getValues(api: sheets_v4.Sheets, range: string): Promise<SheetCel
 async function loadSheetState(): Promise<LoadedSheetState> {
   const api = await sheetsClient();
   const metadata = await getMetadata(api);
+  const availableTabs = new Map(
+    metadata.map((sheet) => [sheet.title.trim().toLowerCase(), sheet.title])
+  );
+  const sapCodesSheet = availableTabs.get("sap codes");
+  const itemCodesSheet =
+    availableTabs.get("item codes") ?? availableTabs.get("itemcodes");
+  const missingTabs = [
+    !sapCodesSheet ? "SAP Codes" : "",
+    !itemCodesSheet ? "ItemCodes (or Item Codes)" : ""
+  ].filter(Boolean);
+  if (missingTabs.length > 0) {
+    throw new Error(
+      `Required Google Sheet tab${missingTabs.length > 1 ? "s are" : " is"} missing: ${missingTabs.join(
+        ", "
+      )}. Create or rename the tab exactly, then retry.`
+    );
+  }
   const { targetSheet, candidates } = selectCurrentMonthSheet(
     metadata.map((sheet) => sheet.title),
     new Date(),
@@ -120,8 +137,8 @@ async function loadSheetState(): Promise<LoadedSheetState> {
     targetMeta.columnCount
   )}${targetMeta.rowCount}`;
   const [partyValues, itemValues, targetValues] = await Promise.all([
-    getValues(api, `${quoteSheetName("SAP Codes")}!A1:F500`),
-    getValues(api, `${quoteSheetName("Item Codes")}!A1:C1000`),
+    getValues(api, `${quoteSheetName(sapCodesSheet!)}!A1:F500`),
+    getValues(api, `${quoteSheetName(itemCodesSheet!)}!A1:C1000`),
     getValues(api, targetRange)
   ]);
 

@@ -6,8 +6,8 @@
 2. Confirm these tabs exist:
    - Current month tab, for example `SMKDR June 26` or `SMKDR June 2026`
    - `SAP Codes`
-   - `Item Codes`
-3. In `Item Codes`, use these columns:
+   - `ItemCodes` or `Item Codes`
+3. In the item-code tab, use these columns:
    - `Prod Code`
    - `Product Discription`
    - `Product Nick Name`

@@ -143,8 +143,12 @@ function LoginScreen({ onLogin }: { onLogin: () => Promise<void> }) {
       headers: { "Content-Type": "application/json" },
       method: "POST"
     });
+    const payload = await response.json().catch(() => null);
     if (!response.ok) {
-      setStatus({ kind: "error", message: "Invalid passcode." });
+      setStatus({
+        kind: "error",
+        message: payload?.error || "Could not authenticate."
+      });
       return;
     }
     await onLogin();
@@ -175,6 +179,38 @@ function LoginScreen({ onLogin }: { onLogin: () => Promise<void> }) {
   );
 }
 
+function SetupErrorScreen({
+  message,
+  onLogout,
+  onRetry,
+  retrying
+}: {
+  message: string;
+  onLogout: () => Promise<void>;
+  onRetry: () => Promise<void>;
+  retrying: boolean;
+}) {
+  return (
+    <main className="loginShell">
+      <section className="loginPanel setupErrorPanel">
+        <div className="mark errorMark">
+          <AlertCircle size={22} />
+        </div>
+        <h1>Sheet setup needed</h1>
+        <p className="setupErrorMessage">{message}</p>
+        <button className="primaryButton" disabled={retrying} onClick={onRetry} type="button">
+          {retrying ? <Loader2 className="spin" size={18} /> : <RefreshCw size={18} />}
+          Retry
+        </button>
+        <button className="secondaryButton" onClick={onLogout} type="button">
+          <LogOut size={18} />
+          Logout
+        </button>
+      </section>
+    </main>
+  );
+}
+
 export default function Home() {
   const [authenticated, setAuthenticated] = useState<boolean | null>(null);
   const [data, setData] = useState<BootstrapPayload | null>(null);
@@ -193,24 +229,38 @@ export default function Home() {
 
   async function loadBootstrap() {
     setLoadingData(true);
-    const response = await fetch("/api/bootstrap", { cache: "no-store" });
-    if (response.status === 401) {
-      setAuthenticated(false);
-      setData(null);
-      setLoadingData(false);
-      return;
-    }
-    const payload = await response.json();
-    if (!response.ok) {
-      setStatus({ kind: "error", message: payload.error || "Could not load sheet data." });
+    setStatus({ kind: "loading", message: "Loading Google Sheet data" });
+    try {
+      const response = await fetch("/api/bootstrap", { cache: "no-store" });
+      if (response.status === 401) {
+        setAuthenticated(false);
+        setData(null);
+        setStatus({ kind: "idle", message: "" });
+        return;
+      }
+      const payload = await response.json().catch(() => null);
+      if (!response.ok) {
+        setData(null);
+        setStatus({
+          kind: "error",
+          message: payload?.error || "Could not load Google Sheet data."
+        });
+        setAuthenticated(true);
+        return;
+      }
+      setData(payload);
       setAuthenticated(true);
+      setStatus({ kind: "idle", message: "" });
+    } catch {
+      setData(null);
+      setAuthenticated(true);
+      setStatus({
+        kind: "error",
+        message: "Could not reach the app server. Check the deployment and retry."
+      });
+    } finally {
       setLoadingData(false);
-      return;
     }
-    setData(payload);
-    setAuthenticated(true);
-    setStatus({ kind: "idle", message: "" });
-    setLoadingData(false);
   }
 
   useEffect(() => {
@@ -310,6 +360,17 @@ export default function Home() {
 
   if (authenticated === false) {
     return <LoginScreen onLogin={loadBootstrap} />;
+  }
+
+  if (authenticated === true && !data && status.kind === "error") {
+    return (
+      <SetupErrorScreen
+        message={status.message}
+        onLogout={logout}
+        onRetry={loadBootstrap}
+        retrying={loadingData}
+      />
+    );
   }
 
   if (authenticated === null || !data) {

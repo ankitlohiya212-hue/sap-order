@@ -6,9 +6,9 @@ Next.js/Vercel app for adding pending orders to the current `SMKDR <month> <year
 
 - Monthly order tab, for example `SMKDR June 26` or `SMKDR June 2026`
 - `SAP Codes`
-- `Item Codes`
+- `ItemCodes` or `Item Codes`
 
-`Item Codes` should have these headers:
+The item-code tab should have these headers:
 
 - `Prod Code`
 - `Product Discription`
